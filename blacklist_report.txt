@@ -1,59 +1,6 @@
-blacklist: 58 серверов
-   108 ms  🇷🇺 Moscow - Россия 1             ru_cc
-   106 ms  🇷🇺 Moscow - Россия 2             ru_cc
-    48 ms  🇫🇮 Helsinki - Финляндия 1        -
-    51 ms  🇫🇮 Helsinki - Финляндия 2        -
-    70 ms  🇷🇺 Moscow - Россия 3             -
-    81 ms  🇷🇺 Moscow - Россия 4             -
-    92 ms  🇷🇺 Moscow - Россия 5             -
-    92 ms  🇫🇮 Helsinki - Финляндия 3        -
-    75 ms  🇷🇸 Сербия                        -
-    79 ms  🇵🇱 Польша 1                      -
-   129 ms  🇷🇺 Moscow - Россия 6             -
-   134 ms  🇫🇮 Финляндия 1                   -
-   111 ms  🇩🇪 Германия 1                    -
-    77 ms  🇨🇿 Provo-Orem - Чехия            -
-   117 ms  🇩🇪 St Petersburg - Германия 1    -
-   125 ms  🇵🇱 Польша 2                      -
-   187 ms  🇩🇪 St Petersburg - Германия 2    -
-   127 ms  🇷🇺 Россия 9                      ru_cc
-   170 ms  🇮🇹 Италия                        -
-   134 ms  🇫🇮 Moscow - Финляндия            -
-   126 ms  🇩🇪 Германия 2                    -
-   174 ms  🇷🇺 Moscow - Россия 7             -
-    74 ms  🇷🇺 Moscow - Россия 8             -
-   232 ms  🇦🇪 ОАЭ 1                         -
-   227 ms  🇩🇪 Dublin - Германия             -
-   161 ms  🇹🇷 Турция                        -
-   200 ms  🇨🇭 Zurich - Швейцария            -
-   102 ms  🇳🇱 Нидерланды 1                  -
-   175 ms  🇺🇸 Manassas - США                -
-   194 ms  🇦🇪 ОАЭ 2                         -
-   185 ms  🇮🇳 Индия                         -
-   235 ms  🇰🇿 Казахстан                     -
-   209 ms  🇵🇱 Польша 3                      -
-   269 ms  🇭🇰 Hong Kong - Гонконг           -
-   427 ms  🇳🇱 Moscow - Нидерланды 1         -
-   157 ms  🇫🇮 Финляндия 2                   -
-   385 ms  🇩🇪 Frankfurt am Main - Германия  -
-   621 ms  🇳🇱 Moscow - Нидерланды 2         -
-    86 ms  🇬🇧 Великобритания                -
-   550 ms  🇳🇱 Moscow - Нидерланды 3         -
-   596 ms  🇬🇧 Paris - Великобритания 1      -
-   712 ms  🇳🇱 Moscow - Нидерланды 4         -
-   379 ms  🇫🇮 Финляндия 3                   -
-   618 ms  🇬🇧 Paris - Великобритания 2      -
-   751 ms  🇳🇱 Moscow - Нидерланды 5         -
-   683 ms  🇸🇬 Moscow - Сингапур             -
-   672 ms  🇳🇱 Moscow - Нидерланды 6         -
-   826 ms  🇫🇮 Финляндия 4                   -
-   405 ms  🇱🇹 St Petersburg - Литва         -
-   830 ms  🇳🇱 Moscow - Нидерланды 7         -
-    45 ms  🇷🇺 Россия 10                     -
-   786 ms  🇳🇱 Moscow - Нидерланды 8         -
-   784 ms  🇳🇱 Moscow - Нидерланды 9         -
-  1222 ms  🇳🇱 St Petersburg - Нидерланды    -
-   159 ms  🇳🇱 Нидерланды 2                  -
-   511 ms  🇺🇸 США 2                         -
-    76 ms  🇷🇺 Moscow - Россия 9             -
-   212 ms  🇷🇺 Moscow - Россия 10            -
+blacklist: 5 серверов
+   122 ms  🇳🇱 Нидерланды                    -
+   229 ms  🇺🇸 Moscow - США                  -
+   214 ms  🇺🇸 Los Angeles - США 1           -
+   276 ms  🇺🇸 Los Angeles - США 2           -
+   381 ms  🇺🇸 Singapore - США               -
