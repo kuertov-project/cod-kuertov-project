@@ -1,0 +1,16 @@
+tg_config.json
+kuertov.session
+kuertov.session-journal
+moshub_token.txt
+github_token.txt
+dead_cache.db
+alive_partial.txt
+quarantine.txt
+dead_sources.txt
+qr_login.png
+__pycache__/
+*.pyc
+xray-bin/
+log.txt
+parser_metrics.jsonl
+desktop.inidead_cache.db

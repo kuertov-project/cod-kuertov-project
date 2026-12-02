@@ -1,0 +1,15 @@
+# ASN, которые исключаем (CDN/облака, не работающие на вход в РФ)
+# Формат: ASN # имя
+13335 # Cloudflare
+15169 # Google
+8075 # Microsoft
+16509 # Amazon
+20940 # Akamai
+54113 # Fastly
+14061 # DigitalOcean
+16276 # OVH
+20473 # Vultr
+63949 # Linode/Akamai
+36351 # SoftLayer
+24940 # Hetzner
+12876 # Scaleway/Online

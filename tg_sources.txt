@@ -1,0 +1,28 @@
+# Telegram-источники. Строки с # игнорируются. Префикс tg: не обязателен.
+# Форматы: @channel | channel | https://t.me/channel | https://t.me/s/channel
+#          https://t.me/c/<id>/<msg> — приватный (аккаунт должен состоять)
+#          channel/12345 — топик форума
+
+
+https://t.me/BUNKER_K0TA/52
+https://t.me/urlsources/43262
+https://t.me/LowiKForum/107
+https://t.me/free_vpn123456
+https://t.me/svobodyinternety05
+https://t.me/PhantomCreateVPN
+https://t.me/hiddifycode
+https://t.me/shadowsocks_phs
+https://t.me/VlessTrogan
+https://t.me/ClosingVPN
+https://t.me/BANANA_KEYS
+https://t.me/TunPass
+https://t.me/ultimatewbypass
+https://t.me/GithubByVlessTrogan
+https://t.me/BUNKER_KOTA
+https://t.me/halyava_vpnz
+https://t.me/NoxService
+https://t.me/ConfigiHapp
+https://t.me/kfwlsub
+https://t.me/HappKeysHubOriginal
+https://t.me/FreeCFGHub
+https://t.me/alt_vpn_obxod_channel

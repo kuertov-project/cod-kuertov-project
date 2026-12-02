@@ -1,0 +1,11 @@
+whitelist: 10 серверов
+    84 ms  BS 1 · port · 95.129.236.149     port
+    85 ms  BS 2 · port · 91.215.43.114      port
+   104 ms  BS 3 · port · 178.176.128.203    port
+   109 ms  BS 4 · port · printroom.kryonix.space port
+    85 ms  BS 5 · port · seacards.noventra.casa port
+    94 ms  BS 6 · port · hillshade.orviko.xyz port
+   113 ms  BS 7 · port · shortreads.novacelestia.live port
+    98 ms  BS 8 · port · lampshore.luminexorizon.ink port
+    75 ms  BS 9 · port · bookroom.zentaris.website port
+    91 ms  BS 10 · port · clothbook.ultraveltrion.cyou port
