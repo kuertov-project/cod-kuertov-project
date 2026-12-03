@@ -1,0 +1,1 @@
+vless://774c9b17-929d-464a-bff6-08fa22cc5742@95.129.236.149:443?security=tls&sni=d.nehtar.ru&type=ws&path=%2Fgateway%2Fv1%2Fws%2Fed538a1fa54bd54fb14352a847675357&encryption=none#BS%201%20%C2%B7%20port%20%C2%B7%2095.129.236.149

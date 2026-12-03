@@ -1,6 +1,35 @@
-blacklist: 5 серверов
-   122 ms  🇳🇱 Нидерланды                    -
-   229 ms  🇺🇸 Moscow - США                  -
-   214 ms  🇺🇸 Los Angeles - США 1           -
-   276 ms  🇺🇸 Los Angeles - США 2           -
-   381 ms  🇺🇸 Singapore - США               -
+blacklist: 34 серверов
+    66 ms  🇺🇸 США                           -
+    74 ms  🇪🇪 Tallinn - Эстония             -
+    77 ms  🇷🇺 Россия                        -
+    79 ms  🇫🇷 Paris - Франция               -
+    90 ms  🇪🇪 Tallinn - Эстония 2           -
+    93 ms  🇩🇪 Frankfurt am Main - Германия  -
+    86 ms  🇷🇺 Moscow - Россия               ru_cc
+    68 ms  🇷🇸 Amsterdam - Сербия            -
+   110 ms  🇺🇸 США 2                         -
+    90 ms  🇩🇪 Amsterdam - Германия          -
+   136 ms  🇺🇸 США 3                         -
+    79 ms  🇩🇪 Frankfurt am Main - Германия 2 -
+    82 ms  🇸🇬 Сингапур                      -
+    78 ms  🇩🇪 Германия                      -
+   105 ms  🇵🇱 Amsterdam - Польша            -
+   136 ms  🇵🇱 Moscow - Польша               -
+    93 ms  🇷🇺 Moscow - Россия 2             ru_cc
+   106 ms  🇵🇱 Amsterdam - Польша 2          -
+    92 ms  🇫🇮 Helsinki - Финляндия          -
+    60 ms  🇫🇮 Helsinki - Финляндия 2        -
+   133 ms  🇩🇪 Германия 2                    -
+   130 ms  🇹🇷 Istanbul - Турция             -
+   311 ms  🇳🇱 Amsterdam - Нидерланды        -
+   121 ms  🇳🇱 Amsterdam - Нидерланды 2      -
+    99 ms  🇩🇪 Германия 3                    -
+   320 ms  🇯🇵 Tokyo - Япония                -
+    91 ms  🇸🇪 Frankfurt am Main - Швеция    -
+   187 ms  🇩🇪 Германия 4                    -
+    87 ms  🇸🇪 Frankfurt am Main - Швеция 2  -
+   289 ms  🇭🇰 Гонконг                       -
+   289 ms  🇭🇰 Гонконг 2                     -
+   209 ms  🇭🇰 Гонконг 3                     -
+    76 ms  🇷🇺 Moscow - Россия 3             -
+   107 ms  🇪🇪 Tallinn - Эстония 3           -
