@@ -1,4 +1,4 @@
-import base64, json, time
+import base64, json, re, threading, time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -13,6 +13,196 @@ BS_STRICT = {"port", "ip"}
 BS_LOOSE = {"cidr", "subnet", "sni"}
 CHECK_WORKERS = 64
 RECHECK_WORKERS = 32
+_ALIVE_LOCK = threading.Lock()
+
+_DEFAULTS = {
+    "xray": r"xray-bin\xray.exe", "sources": "sources.txt", "cache": "dead_cache.db",
+    "wl_file": "ru_whitelist.txt", "wl_ttl": 3600, "wl_match": "subnet",
+    "workers": 64, "src_workers": 48, "timeout": 8.0, "tcp_timeout": 2.0, "confirm": 2,
+    "tg_check": "dc", "tg_sources": "tg_sources.txt", "tg_limit": 20000, "tg_days": 7,
+    "tg_proxy": None, "insecure_sources": False, "no_cdn": False, "dry_run": False,
+    "recheck_dead": False, "max": 0, "recheck_delay": 0, "no_final_recheck": False,
+    "max_latency": 0, "no_whitelist": False, "min_uptime": 0, "min_checks": 0,
+    "fresh_minutes": 0, "per_endpoint": 0, "top": 0, "no_rename": False, "no_geo": False,
+    "lte_name": "BS", "no_cache": False, "dead_ttl": 86400, "dead_after": 3,
+    "skip_version_check": False, "no_push": False,
+    "moshub_project": None, "moshub_host": None, "moshub_branch": None, "moshub_token": None,
+}
+
+RU_CC = {"RU": "РФ", "FI": "Финляндия", "NL": "Нидерланды", "DE": "Германия",
+         "US": "США", "GB": "Великобритания", "LT": "Литва", "PL": "Польша",
+         "FR": "Франция", "IN": "Индия", "AE": "ОАЭ", "TR": "Турция",
+         "KZ": "Казахстан", "UA": "Украина", "BY": "Беларусь", "SE": "Швеция",
+         "NO": "Норвегия", "EE": "Эстония", "LV": "Латвия", "CH": "Швейцария",
+         "CA": "Канада", "JP": "Япония", "SG": "Сингапур", "HK": "Гонконг",
+         "IR": "Иран", "AZ": "Азербайджан", "GE": "Грузия", "AM": "Армения",
+         "MD": "Молдова", "RO": "Румыния", "BG": "Болгария", "CZ": "Чехия",
+         "ES": "Испания", "IT": "Италия", "GR": "Греция", "CY": "Кипр",
+         "IL": "Израиль", "BR": "Бразилия", "MX": "Мексика", "AU": "Австралия",
+         "KR": "Корея", "TH": "Таиланд", "VN": "Вьетнам", "MY": "Малайзия",
+         "ID": "Индонезия", "PH": "Филиппины", "TW": "Тайвань", "ZA": "ЮАР",
+         "RS": "Сербия", "BE": "Бельгия", "LU": "Люксембург", "SA": "Саудовская Аравия",
+         "QA": "Катар", "KW": "Кувейт", "PK": "Пакистан", "NG": "Нигерия",
+         "KE": "Кения", "EG": "Египет", "MA": "Марокко", "AR": "Аргентина",
+         "CL": "Чили", "CO": "Колумбия", "NZ": "Новая Зеландия", "IS": "Исландия",
+         "IE": "Ирландия", "DK": "Дания", "AT": "Австрия", "PT": "Португалия",
+         "HU": "Венгрия", "SK": "Словакия", "HR": "Хорватия", "SI": "Словения",
+         "UZ": "Узбекистан", "KG": "Кыргызстан", "TJ": "Таджикистан", "TM": "Туркменистан",
+         "MN": "Монголия", "CN": "Китай", "BD": "Бангладеш", "LK": "Шри-Ланка"}
+CHAIN_KEYS = ("chain", "cascade", "via", "entry", "parent", "upstream")
+
+RU_CITIES = {"Москва", "Санкт-Петербург", "Новосибирск", "Екатеринбург", "Казань",
+             "Нижний Новгород", "Самара", "Челябинск", "Омск", "Ростов-на-Дону",
+             "Уфа", "Красноярск", "Воронеж", "Пермь", "Волгоград", "Краснодар",
+             "Саратов", "Тюмень", "Тольятти", "Ижевск", "Барнаул", "Ульяновск",
+             "Иркутск", "Хабаровск", "Ярославль", "Владивосток", "Махачкала",
+             "Томск", "Оренбург", "Кемерово", "Новокузнецк", "Рязань", "Астрахань",
+             "Набережные Челны", "Пенза", "Липецк", "Киров", "Чебоксары", "Тула",
+             "Калининград", "Курск", "Ставрополь", "Улан-Удэ", "Тверь", "Магнитогорск",
+             "Сочи", "Иваново", "Брянск", "Белгород", "Сургут", "Владимир",
+             "Архангельск", "Нижний Тагил", "Чита", "Калуга", "Смоленск", "Волжский",
+             "Курган", "Череповец", "Орёл", "Саранск", "Вологда", "Мурманск",
+             "Тамбов", "Петрозаводск", "Кострома", "Великий Новгород", "Йошкар-Ола",
+             "Псков", "Якутск", "Грозный", "Симферополь", "Севастополь", "Moscow",
+             "Moskva", "Saint Petersburg", "St. Petersburg", "St Petersburg",
+             "Sankt Petersburg", "Peterburg", "SPb", "Novosibirsk", "Yekaterinburg",
+             "Kazan", "Nizhniy Novgorod", "Samara", "Chelyabinsk", "Omsk",
+             "Rostov-na-Donu", "Ufa", "Krasnoyarsk", "Voronezh", "Perm"}
+
+WORLD_CAPITALS = {
+    "Paris": "FR", "Париж": "FR", "London": "GB", "Лондон": "GB",
+    "Berlin": "DE", "Берлин": "DE", "Frankfurt": "DE", "Франкфурт": "DE",
+    "Frankfurt am Main": "DE", "Munich": "DE", "Мюнхен": "DE", "Hamburg": "DE",
+    "Cologne": "DE", "Кёльн": "DE", "Dusseldorf": "DE", "Дюссельдорф": "DE",
+    "Amsterdam": "NL", "Амстердам": "NL", "Rotterdam": "NL", "Роттердам": "NL",
+    "Helsinki": "FI", "Хельсинки": "FI", "Stockholm": "SE", "Стокгольм": "SE",
+    "Oslo": "NO", "Осло": "NO", "Copenhagen": "DK", "Копенгаген": "DK",
+    "Warsaw": "PL", "Варшава": "PL", "Krakow": "PL", "Краков": "PL",
+    "Prague": "CZ", "Прага": "CZ", "Brno": "CZ", "Vienna": "AT", "Вена": "AT",
+    "Madrid": "ES", "Мадрид": "ES", "Barcelona": "ES", "Барселона": "ES",
+    "Rome": "IT", "Рим": "IT", "Milan": "IT", "Милан": "IT",
+    "Lisbon": "PT", "Лиссабон": "PT", "Athens": "GR", "Афины": "GR",
+    "Istanbul": "TR", "Стамбул": "TR", "Ankara": "TR", "Тель-Авив": "IL",
+    "Tel Aviv": "IL", "Dubai": "AE", "Дубай": "AE", "Abu Dhabi": "AE",
+    "Mumbai": "IN", "Мумбаи": "IN", "Delhi": "IN", "Дели": "IN",
+    "New York": "US", "Нью-Йорк": "US", "Los Angeles": "US", "Лос-Анджелес": "US",
+    "Chicago": "US", "Чикаго": "US", "Dallas": "US", "Даллас": "US",
+    "Seattle": "US", "Сиэтл": "US", "Miami": "US", "Майами": "US",
+    "Ashburn": "US", "Manassas": "US", "San Francisco": "US",
+    "Provo": "US", "Orem": "US", "Provo-Orem": "US",
+    "Toronto": "CA", "Торонто": "CA", "Vancouver": "CA", "Ванкувер": "CA",
+    "Montreal": "CA", "Монреаль": "CA", "Tokyo": "JP", "Токио": "JP",
+    "Osaka": "JP", "Осака": "JP", "Seoul": "KR", "Сеул": "KR",
+    "Singapore": "SG", "Сингапур": "SG", "Hong Kong": "HK", "Гонконг": "HK",
+    "Taipei": "TW", "Тайбэй": "TW", "Bangkok": "TH", "Бангкок": "TH",
+    "Hanoi": "VN", "Ханой": "VN", "Ho Chi Minh City": "VN", "Хошимин": "VN",
+    "Kuala Lumpur": "MY", "Куала-Лумпур": "MY", "Jakarta": "ID", "Джакарта": "ID",
+    "Manila": "PH", "Манила": "PH", "Sydney": "AU", "Сидней": "AU",
+    "Melbourne": "AU", "Мельбурн": "AU", "Auckland": "NZ", "Окленд": "NZ",
+    "Johannesburg": "ZA", "Йоханнесбург": "ZA", "Cape Town": "ZA", "Кейптаун": "ZA",
+    "Cairo": "EG", "Каир": "EG", "Lagos": "NG", "Лагос": "NG", "Nairobi": "KE",
+    "Sao Paulo": "BR", "Сан-Паулу": "BR", "Rio de Janeiro": "BR",
+    "Mexico City": "MX", "Мехико": "MX", "Buenos Aires": "AR", "Буэнос-Айрес": "AR",
+    "Tallinn": "EE", "Таллин": "EE", "Riga": "LV", "Рига": "LV",
+    "Vilnius": "LT", "Вильнюс": "LT", "Kaunas": "LT", "Каунас": "LT",
+    "Kyiv": "UA", "Киев": "UA", "Kharkiv": "UA", "Харьков": "UA",
+    "Minsk": "BY", "Минск": "BY", "Almaty": "KZ", "Алматы": "KZ",
+    "Astana": "KZ", "Астана": "KZ", "Tashkent": "UZ", "Ташкент": "UZ",
+    "Baku": "AZ", "Баку": "AZ", "Tbilisi": "GE", "Тбилиси": "GE",
+    "Yerevan": "AM", "Ереван": "AM", "Chisinau": "MD", "Кишинёв": "MD",
+    "Bucharest": "RO", "Бухарест": "RO", "Sofia": "BG", "София": "BG",
+    "Budapest": "HU", "Будапешт": "HU", "Bratislava": "SK", "Братислава": "SK",
+    "Geneva": "CH", "Женева": "CH", "Zurich": "CH", "Цюрих": "CH",
+    "Brussels": "BE", "Брюссель": "BE", "Luxembourg": "LU", "Люксембург": "LU",
+    "Dublin": "IE", "Дублин": "IE", "Reykjavik": "IS", "Рейкьявик": "IS",
+    "Tehran": "IR", "Тегеран": "IR", "Doha": "QA", "Доха": "QA",
+    "Riyadh": "SA", "Эр-Рияд": "SA", "Belgrade": "RS", "Белград": "RS",
+    "Zagreb": "HR", "Загреб": "HR", "Ljubljana": "SI", "Любляна": "SI",
+}
+COUNTRY_ALIASES = {
+    "Russia": "RU", "Россия": "RU", "РФ": "RU", "United Kingdom": "GB",
+    "Великобритания": "GB", "UK": "GB", "Britain": "GB", "United States": "US",
+    "USA": "US", "США": "US", "America": "US", "Netherlands": "NL",
+    "Нидерланды": "NL", "Holland": "NL", "Germany": "DE", "Германия": "DE",
+    "France": "FR", "Франция": "FR", "Finland": "FI", "Финляндия": "FI",
+    "Lithuania": "LT", "Литва": "LT", "Latvia": "LV", "Латвия": "LV",
+    "Estonia": "EE", "Эстония": "EE", "Poland": "PL", "Польша": "PL",
+    "Ukraine": "UA", "Украина": "UA", "Belarus": "BY", "Беларусь": "BY",
+    "Turkey": "TR", "Турция": "TR", "India": "IN", "Индия": "IN",
+    "UAE": "AE", "ОАЭ": "AE", "Kazakhstan": "KZ", "Казахстан": "KZ",
+    "Sweden": "SE", "Швеция": "SE", "Norway": "NO", "Норвегия": "NO",
+    "Denmark": "DK", "Дания": "DK", "Switzerland": "CH", "Швейцария": "CH",
+    "Austria": "AT", "Австрия": "AT", "Spain": "ES", "Испания": "ES",
+    "Italy": "IT", "Италия": "IT", "Portugal": "PT", "Португалия": "PT",
+    "Greece": "GR", "Греция": "GR", "Czechia": "CZ", "Czech Republic": "CZ",
+    "Чехия": "CZ", "Japan": "JP", "Япония": "JP", "South Korea": "KR",
+    "Корея": "KR", "China": "CN", "Китай": "CN", "Singapore": "SG",
+    "Сингапур": "SG", "Hong Kong": "HK", "Гонконг": "HK", "Taiwan": "TW",
+    "Тайвань": "TW", "Canada": "CA", "Канада": "CA", "Australia": "AU",
+    "Австралия": "AU", "Brazil": "BR", "Бразилия": "BR", "Mexico": "MX",
+    "Мексика": "MX", "Israel": "IL", "Израиль": "IL", "Iran": "IR",
+    "Иран": "IR", "Georgia": "GE", "Грузия": "GE", "Armenia": "AM",
+    "Армения": "AM", "Azerbaijan": "AZ", "Азербайджан": "AZ", "Moldova": "MD",
+    "Молдова": "MD", "Romania": "RO", "Румыния": "RO", "Bulgaria": "BG",
+    "Болгария": "BG", "Hungary": "HU", "Венгрия": "HU", "Slovakia": "SK",
+    "Словакия": "SK", "Ireland": "IE", "Ирландия": "IE", "Iceland": "IS",
+    "Исландия": "IS", "South Africa": "ZA", "ЮАР": "ZA", "Egypt": "EG",
+    "Египет": "EG", "Thailand": "TH", "Таиланд": "TH", "Vietnam": "VN",
+    "Вьетнам": "VN", "Malaysia": "MY", "Малайзия": "MY", "Indonesia": "ID",
+    "Индонезия": "ID", "Philippines": "PH", "Филиппины": "PH",
+    "New Zealand": "NZ", "Новая Зеландия": "NZ", "Serbia": "RS", "Сербия": "RS",
+    "Belgium": "BE", "Бельгия": "BE", "Luxembourg": "LU", "Люксембург": "LU",
+    "Saudi Arabia": "SA", "Саудовская Аравия": "SA", "Qatar": "QA", "Катар": "QA",
+    "Kuwait": "KW", "Кувейт": "KW", "Pakistan": "PK", "Пакистан": "PK",
+    "Nigeria": "NG", "Нигерия": "NG", "Kenya": "KE", "Кения": "KE",
+    "Morocco": "MA", "Марокко": "MA", "Argentina": "AR", "Аргентина": "AR",
+    "Chile": "CL", "Чили": "CL", "Colombia": "CO", "Колумбия": "CO",
+    "Croatia": "HR", "Хорватия": "HR", "Slovenia": "SI", "Словения": "SI",
+    "Uzbekistan": "UZ", "Узбекистан": "UZ", "Kyrgyzstan": "KG", "Кыргызстан": "KG",
+    "Mongolia": "MN", "Монголия": "MN", "Bangladesh": "BD", "Бангладеш": "BD",
+}
+CITY_CC = dict(WORLD_CAPITALS)
+for _c in RU_CITIES:
+    CITY_CC.setdefault(_c, "RU")
+COUNTRY_CC = dict(COUNTRY_ALIASES)
+for _cc, _nm in RU_CC.items():
+    COUNTRY_CC.setdefault(_nm, _cc)
+
+
+def _with_defaults(a):
+    for k, v in _DEFAULTS.items():
+        if not hasattr(a, k):
+            setattr(a, k, v)
+    return a
+
+
+def _sanitize_name(name):
+    n = " ".join(str(name).split())
+    if "://" in n:
+        return "Server"
+    if re.match(r"^[\w.-]+\.[a-z]{2,}$", n, re.I):
+        return "Server"
+    m = re.match(r"^(.*?)\s*\d+$", n)
+    base = m.group(1).strip() if m else n
+    parts = [p.strip() for p in base.split("-")]
+    if len(parts) >= 2:
+        city, country = parts[0], parts[-1]
+        ccc = CITY_CC.get(city) or CITY_CC.get(city.title())
+        gcc = COUNTRY_CC.get(country) or COUNTRY_CC.get(country.title())
+        if ccc and gcc and ccc != gcc:
+            base = country
+    if len(base) > 40:
+        base = base[:40].rstrip()
+    return base or "Server"
+
+
+def _renumber(names):
+    cnt = {}
+    out = []
+    for n in names:
+        cnt[n] = cnt.get(n, 0) + 1
+        out.append(n if cnt[n] == 1 else "%s %d" % (n, cnt[n]))
+    return out
 
 
 def score_of(st, now):
@@ -75,6 +265,56 @@ def _sni_hosts(link, ob):
     return uniq
 
 
+def _chain_hops(link, ob):
+    hops = []
+    try:
+        q = parse_qs(urlsplit(link).query)
+    except Exception:
+        q = {}
+    for k in CHAIN_KEYS:
+        for v in q.get(k, []):
+            for part in v.replace(";", ",").split(","):
+                part = part.strip()
+                if part:
+                    hops.append(part)
+    extra = ob.get("chain") or ob.get("cascade") or []
+    if isinstance(extra, str):
+        extra = [extra]
+    for part in extra or []:
+        p = str(part).strip()
+        if p:
+            hops.append(p)
+    return hops
+
+
+def _cc_of(host, store):
+    ips = _ips_of(host)
+    if not ips or not store:
+        return None
+    try:
+        cc, _ = store.geo_get(ips[0])
+        return cc
+    except Exception:
+        return None
+
+
+def _display_name(row, store):
+    """Каскад -> 'РФ -> США'. Одиночный сервер -> None (имя как раньше)."""
+    ms, l, ob, key = row
+    hops = _chain_hops(l, ob)
+    if not hops:
+        return None
+    h, p = links.server_addr(ob)
+    hops = hops + [h]
+    seen = []
+    for hop in hops:
+        cc = _cc_of(hop, store)
+        name = RU_CC.get((cc or "").upper(), (cc or "?").upper())
+        if not seen or seen[-1] != name:
+            seen.append(name)
+    return " -> ".join(seen) if len(seen) > 1 else None
+
+
 def write_sub(base, rows, names, is_bs, info):
     lines = []
     for (ms, l, ob, key), nm in zip(rows, names):
@@ -98,6 +338,7 @@ def write_sub(base, rows, names, is_bs, info):
 
 
 def run(a):
+    a = _with_defaults(a)
     reset_stages()
     t0 = time.time()
     xray = X.ensure_xray(a.xray)
@@ -127,8 +368,13 @@ def run(a):
 
         uniq = []
         seen = set()
+        seen_raw = set()
         skipped = Counter()
         for l in raw:
+            if l in seen_raw:
+                skipped["дубликат"] += 1
+                continue
+            seen_raw.add(l)
             try:
                 ob = links.parse_link(l)
             except links.Skip as e:
@@ -144,7 +390,6 @@ def run(a):
             seen.add(k)
             uniq.append((l, ob, k))
 
-        # один эндпоинт (ip:port) проверяется один раз — дубли не тратят время
         ep_seen = set()
         deduped = []
         for l, ob, k in uniq:
@@ -174,19 +419,32 @@ def run(a):
             uniq = uniq[:a.max]
 
         log("[i] DNS-предпроверка %d ссылок..." % len(uniq))
+        hosts = []
+        seen_h = set()
+        for l, ob, k in uniq:
+            h, _ = links.server_addr(ob)
+            if h and not dns.is_ip(h) and h not in seen_h:
+                seen_h.add(h)
+                hosts.append(h)
+        host_cache = {}
+        if hosts:
+            with ThreadPoolExecutor(max_workers=64) as dpool:
+                dfuts = {dpool.submit(dns.check, h): h for h in hosts}
+                for fu in as_completed(dfuts):
+                    h = dfuts[fu]
+                    try:
+                        st, _s, _d, note = fu.result()
+                    except Exception:
+                        st, note = "unresolvable", "exception"
+                    host_cache[h] = (st, note)
         tasks = []
         dns_skip = Counter()
-        host_cache = {}
         for l, ob, k in uniq:
             h, _ = links.server_addr(ob)
             if not h or dns.is_ip(h):
                 tasks.append((l, ob, k))
                 continue
-            if h in host_cache:
-                st, note = host_cache[h]
-            else:
-                st, _s, _d, note = dns.check(h)
-                host_cache[h] = (st, note)
+            st, note = host_cache.get(h, ("ok", ""))
             if st in ("ok", "private"):
                 tasks.append((l, ob, k))
             else:
@@ -224,8 +482,9 @@ def run(a):
                     done += 1
                     alive_n += 1 if r.get("ok") else 0
                     if r.get("ok") and r.get("link"):
-                        with open("alive_partial.txt", "a", encoding="utf-8") as f:
-                            f.write(r["link"] + "\n")
+                        with _ALIVE_LOCK:
+                            with open("alive_partial.txt", "a", encoding="utf-8") as f:
+                                f.write(r["link"] + "\n")
                     if done % 200 == 0 or done == len(tasks):
                         log("[%d/%d] живых: %d" % (done, len(tasks), alive_n))
         else:
@@ -241,12 +500,11 @@ def run(a):
         alive = sorted([(r.get("ms") or 0, r["link"]) for r in results
                         if r.get("ok") and r.get("link")])
 
-        # финальная перепроверка ВСЕГДА: она отсеивает серверы, умершие во время прогона
         recheck = []
         if alive and not a.dry_run:
             if a.recheck_delay > 0:
-                log("[i] пауза %dс перед перепроверкой..." % a.recheck_delay)
-                time.sleep(a.recheck_delay)
+                log("[i] пауза %dс перед перепроверкой..." % min(a.recheck_delay, 15))
+                time.sleep(min(a.recheck_delay, 15))
             log("[i] финальная перепроверка %d (потоков %d)..." % (len(alive), RECHECK_WORKERS))
             surv = {}
             with ThreadPoolExecutor(max_workers=RECHECK_WORKERS) as pool:
@@ -429,6 +687,16 @@ def run(a):
                 names = ["Server %d" % (i + 1) for i in range(len(items))]
         else:
             names = ["Server %d" % (i + 1) for i in range(len(items))]
+        if len(names) != len(items):
+            names = ["Server %d" % (i + 1) for i in range(len(items))]
+
+        for i, row in enumerate(items):
+            dn = _display_name(row, store)
+            if dn:
+                names[i] = dn
+
+        names = [_sanitize_name(n) for n in names]
+        names[len(bs_rows):] = _renumber(names[len(bs_rows):])
 
         b_names = []
         for i, (ms, l, ob, key) in enumerate(bs_rows):

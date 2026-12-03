@@ -14,17 +14,20 @@ SUB_PROFILES = [
      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", "Accept": "*/*"},
 ]
 PROFILES_TRY = 2
-FETCH_TIMEOUT = 8.0
-CONNECT_TIMEOUT = 4.0
-SRC_WORKERS = 48
+FETCH_TIMEOUT = 5.0
+CONNECT_TIMEOUT = 2.5
+SRC_WORKERS = 96
 TG_PROXY_FILE = "tg_proxy.txt"
+TG_PROXY_CACHE = "tg_proxy_cache.txt"
 TG_MIN_KBPS = 16
 TG_TCP_BUDGET = 15
 TG_TCP_WORKERS = 32
 TG_TCP_TIMEOUT = 1.5
 TG_MAX_PROBE = 120
-TG_BOOTSTRAP_TIMEOUT = 45
+TG_BOOTSTRAP_TIMEOUT = 20
 TG_WORKERS = 8
+TG_DIRECT_TIMEOUT = 1.0
+TG_THROUGHPUT_SEC = 3.0
 TG_DC = ((149, 154, 167, 50), (149, 154, 175, 50), (91, 108, 56, 130))
 _LAST = {}
 _COOL = {}
@@ -78,6 +81,14 @@ def _tg_probe(local_port, timeout=3.0):
         if _socks5_connect(local_port, ip, 443, timeout):
             return True, int((time.perf_counter() - t0) * 1000)
     return False, None
+
+
+def _direct_dc_ok(timeout=TG_DIRECT_TIMEOUT):
+    for ip in TG_DC:
+        host = ".".join(str(b) for b in ip)
+        if _tcp_open(host, 443, timeout):
+            return True
+    return False
 
 
 def _throttle(host):
@@ -135,7 +146,7 @@ def fetch_url(url, insecure=False):
         got_any = True
         if links.extract_links(last)[0]:
             return last
-        break
+        continue
     if not got_any and last_exc is not None:
         raise last_exc
     return last
@@ -252,7 +263,7 @@ def _preload_links_from_sources(sources_path, limit=20, max_links=1500, insecure
 
 
 def _tg_candidates(sources_path, sub_file, store):
-    personal = _read_links(TG_PROXY_FILE, 50)
+    personal = _read_links(TG_PROXY_FILE, 50) + _read_links(TG_PROXY_CACHE, 5)
     from_cache = _tg_candidates_from_cache(store, limit=500)
     alive = _read_links("alive_partial.txt", 2000)
     prev = _read_links(sub_file, 2000)
@@ -340,6 +351,10 @@ def bootstrap_tg_proxy(xray, sources_path, sub_file, timeout=3.0, store=None):
         log("[!] Telegram-бутстрап: нет кандидатов")
         return None
     log("[i] Telegram-бутстрап: кандидатов %d" % len(cand))
+    if _direct_dc_ok():
+        log("[+] Telegram DC доступен напрямую — бутстрап не нужен")
+        return {"direct": True}
+    personal = set(_read_links(TG_PROXY_FILE, 50)) | set(_read_links(TG_PROXY_CACHE, 5))
 
     reachable = _tcp_prefilter(cand)
     if not reachable:
@@ -375,13 +390,19 @@ def bootstrap_tg_proxy(xray, sources_path, sub_file, timeout=3.0, store=None):
             log("[+] Telegram DC доступен: %d ms (проверено %d)" % (ms, n))
             if chosen or time.time() > deadline:
                 return
-            ok2, kbps, reason = checker.throughput(X.proxies(port), 5.0, TG_MIN_KBPS)
+            if link in personal:
+                with lock:
+                    if not chosen:
+                        chosen.update(proc=proc, port=port, dir=d, lf=lf, link=link)
+                        log("[+] Telegram-туннель из кеша: DC %d ms (без теста скорости)" % ms)
+                return
+            ok2, kbps, reason = checker.throughput(X.proxies(port), TG_THROUGHPUT_SEC, TG_MIN_KBPS)
             if not ok2:
                 log("[i] туннель %d ms отклонён по скорости: %s" % (ms, reason))
                 return
             with lock:
                 if not chosen:
-                    chosen.update(proc=proc, port=port, dir=d, lf=lf)
+                    chosen.update(proc=proc, port=port, dir=d, lf=lf, link=link)
                     log("[+] Telegram-туннель выбран: DC %d ms, скорость %d КБ/с" % (ms, kbps))
         except Exception:
             pass
@@ -405,6 +426,12 @@ def bootstrap_tg_proxy(xray, sources_path, sub_file, timeout=3.0, store=None):
         pool.shutdown(wait=False, cancel_futures=True)
 
     if chosen:
+        if chosen.get("link"):
+            try:
+                with open(TG_PROXY_CACHE, "w", encoding="utf-8", newline="\n") as f:
+                    f.write(chosen["link"] + "\n")
+            except Exception:
+                pass
         return {"proc": chosen["proc"], "port": chosen["port"],
                 "dir": chosen["dir"], "lf": chosen["lf"]}
     log("[!] Telegram-бутстрап: проверено %d, Telegram DC доступен у %d, годных нет"
@@ -480,20 +507,23 @@ def load_sources(path, cache=None, recheck=False, workers=6, tg_path="tg_sources
     tg_texts = {}
     if tg:
         boot = None
+        direct = False
         proxy = tg_proxy
         try:
             if proxy is None:
                 boot = bootstrap_tg_proxy(xray, path, sub_file, store=cache)
-                if boot:
+                if boot and boot.get("direct"):
+                    direct = True
+                elif boot:
                     proxy = ("127.0.0.1", boot["port"])
-            if proxy is None:
+            if proxy is None and not direct:
                 log("[!] Telegram пропущен: нет туннеля, через который проходит MTProto")
             else:
                 tg_texts = telegram.fetch_tg(tg, days=tg_days, limit=tg_limit, proxy=proxy)
         except Exception as e:
             log("[!] Telegram: %s: %s" % (type(e).__name__, e))
         finally:
-            if boot:
+            if boot and not boot.get("direct"):
                 _cleanup(boot["proc"], boot["dir"], boot["lf"])
     if tg and os.path.isfile(TG_URLS):
         added = 0
@@ -504,8 +534,7 @@ def load_sources(path, cache=None, recheck=False, workers=6, tg_path="tg_sources
                     seen_t.add(u)
                     targets.append(u)
                     added += 1
-        if added:
-            log("[i] из Telegram добавлено URL-подписок: %d" % added)
+        log("[i] из Telegram добавлено URL-подписок: %d" % added)
     fetched = {}
     if targets:
         nw = max(1, workers, SRC_WORKERS)
@@ -530,6 +559,7 @@ def load_sources(path, cache=None, recheck=False, workers=6, tg_path="tg_sources
     ok_n = 0
     bad_n = 0
     cached = 0
+    jobs = []
     for t in tg + targets:
         text, status = fetched.get(t, (None, "error:нет результата"))
         if text is None:
@@ -539,16 +569,17 @@ def load_sources(path, cache=None, recheck=False, workers=6, tg_path="tg_sources
                 bad_n += 1
             continue
         ok_n += 1
-        got, u = links.extract_links(text)
+        jobs.append(text)
+    extracted = []
+    if jobs:
+        with ThreadPoolExecutor(max_workers=16) as ep:
+            extracted = list(ep.map(links.extract_links, jobs))
+    for got, u in extracted:
         unsup += u
-        if not got:
-            continue
-        added = 0
         for l in got:
             if l not in seen:
                 seen.add(l)
                 out.append(l)
-                added += 1
     log("[i] источников ок/ошибка: %d/%d (в кеше %d), ссылок %d, отброшенных схем %d" % (
         ok_n, bad_n, cached, len(out), unsup))
     return out
