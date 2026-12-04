@@ -42,7 +42,8 @@ ALIAS = {
     "словакия": "SK", "albania": "AL", "албания": "AL",
 }
 
-_IPS = {}
+_IPS = {}          # host -> (ip, ts) — с TTL, иначе при долгой работе копится мусор и устаревшие IP
+_IPS_TTL = 1800.0  # 30 минут
 _LOCK = threading.Lock()
 _UA = {"User-Agent": "kuertov/1.0"}
 
@@ -77,9 +78,11 @@ def resolve_ip_cached(host):
         return None
     if is_ip(host):
         return host
+    now = time.time()
     with _LOCK:
-        if host in _IPS:
-            return _IPS[host]
+        rec = _IPS.get(host)
+        if rec and now - rec[1] < _IPS_TTL:
+            return rec[0]
     ips = resolve_all_ips(host)
     ip = None
     for c in ips:
@@ -91,7 +94,11 @@ def resolve_ip_cached(host):
             pass
     ip = ip or (ips[0] if ips else None)
     with _LOCK:
-        _IPS[host] = ip
+        _IPS[host] = (ip, time.time())
+        if len(_IPS) > 20000:
+            stale = [hh for hh, (_, ts) in _IPS.items() if time.time() - ts >= _IPS_TTL]
+            for hh in stale:
+                _IPS.pop(hh, None)
     return ip
 
 

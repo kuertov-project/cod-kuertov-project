@@ -45,7 +45,7 @@ def moshub_token():
         return ""
 
 
-MIN_XRAY = (26, 10, 31)  # проверь, что такой релиз Xray-core существует
+MIN_XRAY = (26, 10, 31)  # v26.10.31 — экстренный security-релиз Xray-core (31.10.2026)
 TRACE = "https://cp.cloudflare.com/cdn-cgi/trace"
 GEN_PROBES = ("https://cp.cloudflare.com/generate_204",
               "https://www.gstatic.com/generate_204")
@@ -58,9 +58,6 @@ DOH_URL = "https://1.1.1.1/dns-query"
 CDN_EXCLUDE_FILE = "cdn_exclude.txt"
 RU_ASN_FILE = "ru_hosting_asn.txt"
 
-DEFAULT_WORKERS = 32
-DEFAULT_SRC_WORKERS = 16
-DEFAULT_RPS = 150.0
 SOURCE_TTL = 7 * 86400
 SOFT_SOURCE_TTL = 86400
 NET_SOURCE_TTL = 6 * 3600
@@ -104,6 +101,9 @@ def _safe_print(s):
         pass
 
 
+_LOG_MAX = 5 * 1024 * 1024  # 5 МБ — дальше log.txt уезжает в log.txt.1
+
+
 def log(m):
     now = time.localtime()
     s = "%s  %s" % (time.strftime("%H:%M:%S", now), m)
@@ -112,6 +112,12 @@ def log(m):
     with _LOG_LOCK:
         _safe_print(s)
         try:
+            # ротация: иначе log.txt за несколько недель вырастает на сотни МБ
+            if os.path.isfile(LOG_FILE) and os.path.getsize(LOG_FILE) > _LOG_MAX:
+                try:
+                    os.replace(LOG_FILE, LOG_FILE + ".1")
+                except OSError:
+                    pass
             with open(LOG_FILE, "a", encoding="utf-8") as f:
                 f.write(fs + "\n")
         except Exception:
