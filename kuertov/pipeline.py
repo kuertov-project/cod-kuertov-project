@@ -1,4 +1,4 @@
-import base64, json, re, threading, time
+﻿import base64, json, re, threading, time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -24,7 +24,7 @@ _DEFAULTS = {
     "recheck_dead": False, "max": 0, "recheck_delay": 0, "no_final_recheck": False,
     "max_latency": 0, "no_whitelist": False, "min_uptime": 0, "min_checks": 0,
     "fresh_minutes": 0, "per_endpoint": 0, "top": 0, "no_rename": False, "no_geo": False,
-    "lte_name": "BS", "no_cache": False, "dead_ttl": 86400, "dead_after": 3,
+    "lte_name": "BS", "no_cache": False, "dead_ttl": 604800, "dead_after": 3,
     "skip_version_check": False, "no_push": False,
     "moshub_project": None, "moshub_host": None, "moshub_branch": None, "moshub_token": None,
 }
