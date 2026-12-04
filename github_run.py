@@ -111,7 +111,7 @@ def main():
         no_final_recheck=False,
         max_latency=0,
         no_whitelist=False,
-        wl_ttl=3600,
+        wl_ttl=24.0,  # ЧАСЫ (whitelist.load(ttl_hours=...)); было 3600 — получалось 3600 часов
         wl_match="subnet",
         min_uptime=0,
         min_checks=0,
@@ -121,7 +121,7 @@ def main():
         no_rename=False,
         lte_name="BS",
         no_cache=False,
-        dead_ttl=86400,
+        dead_ttl=3.0,  # ДНИ (storage.DeadCache(ttl_days=...)); было 86400 — кеш мёртвых не чистился никогда
         dead_after=3,
         no_push=True,  # <-- ВАЖНО: не отправляем на МосХаб
         moshub_project=None,
