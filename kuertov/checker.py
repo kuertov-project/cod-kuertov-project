@@ -344,6 +344,7 @@ def check_one(xray, link, ob, key, store, timeout, tcp_timeout, dry, confirm, tg
             store.stats_update(key, False, None, ep)
         return res
     if ob.get("protocol") == "hysteria":
+        # UDP-транспорт: единственный способ валидации — подбор варианта через -test
         ok, reason = False, "hysteria: ни один вариант не прошёл -test"
         for hs in links.hysteria_variants(ob):
             trial = copy.deepcopy(ob)
@@ -352,19 +353,34 @@ def check_one(xray, link, ob, key, store, timeout, tcp_timeout, dry, confirm, tg
             if ok:
                 ob = trial
                 break
-    else:
+        if not ok:
+            res["reason"] = reason
+            res["stage"] = "config"
+            stage_inc("cfg_fail")
+            if store:
+                store.mark_dead(key, reason, fatal=True)
+                store.stats_update(key, False, None, ep)
+            return res
+    elif dry:
+        # dry-run без сети: единственная проверка — синтаксис конфига
         ok, reason = X.syntax_test(xray, ob)
-    if not ok:
-        res["reason"] = reason
-        res["stage"] = "config"
-        stage_inc("cfg_fail")
-        if store:
-            store.mark_dead(key, reason, fatal=True)
-            store.stats_update(key, False, None, ep)
-        return res
-    if dry:
+        if not ok:
+            res["reason"] = reason
+            res["stage"] = "config"
+            stage_inc("cfg_fail")
+            if store:
+                store.mark_dead(key, reason, fatal=True)
+                store.stats_update(key, False, None, ep)
+            return res
         res.update(ok=True, ms=0, ms_cold=0, stage="config-only")
         return res
+    if dry:
+        # hysteria + dry-run: вариант уже подобран выше, сеть не трогаем
+        res.update(ok=True, ms=0, ms_cold=0, stage="config-only")
+        return res
+    # Живая проверка: конфиг собран самим парсером, поэтому не тратим второй
+    # процесс на "xray -test" до старта — при неудаче ставим диагноз ниже.
+    # Раньше каждая ссылка порождала ДВА запуска xray; теперь обычно один.
     try:
         proc, lport, d, lf = X.start(xray, ob)
     except Exception as e:
@@ -375,9 +391,16 @@ def check_one(xray, link, ob, key, store, timeout, tcp_timeout, dry, confirm, tg
         return res
     try:
         if proc is None:
-            res["reason"] = ("XrayStartError: " + X.tail(os.path.join(d, "xray.log")))[-200:]
-            res["stage"] = "network"
-            stage_inc("start_fail")
+            # xray не поднялся: отличаем битый конфиг от локального сбоя старта
+            ok, syn = X.syntax_test(xray, ob)
+            if not ok:
+                res["reason"] = syn
+                res["stage"] = "config"
+                stage_inc("cfg_fail")
+            else:
+                res["reason"] = ("XrayStartError: " + X.tail(os.path.join(d, "xray.log")))[-200:]
+                res["stage"] = "network"
+                stage_inc("start_fail")
             if store:
                 store.mark_dead(key, res["reason"], fatal=True)
                 store.stats_update(key, False, None, ep)

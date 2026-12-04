@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed, wait, FIRST_COM
 from urllib.parse import urlsplit
 import requests
 from kuertov.config import (TG_URLS, SOURCE_TTL, SOFT_SOURCE_TTL, NET_SOURCE_TTL,
-                            MIN_HOST_INTERVAL, HOST_COOLDOWN_SEC, log)
+                            MIN_HOST_INTERVAL, HOST_COOLDOWN_SEC, TG_DC, log)
 from kuertov import links, telegram, httputil
 
 SUB_PROFILES = [
@@ -28,7 +28,9 @@ TG_BOOTSTRAP_TIMEOUT = 20
 TG_WORKERS = 8
 TG_DIRECT_TIMEOUT = 1.0
 TG_THROUGHPUT_SEC = 3.0
-TG_DC = ((149, 154, 167, 50), (149, 154, 175, 50), (91, 108, 56, 130))
+# DC-адреса Telegram — единственный источник правды в config.TG_DC (использует и checker).
+# Здесь заранее превращаем строки в октеты для SOCKS5-коннекта (bytes(ip_bytes)).
+TG_DC_BYTES = tuple(tuple(int(p) for p in ip.split(".")) for ip in TG_DC)
 _LAST = {}
 _COOL = {}
 _LOCK = threading.Lock()
@@ -77,7 +79,7 @@ def _socks5_connect(local_port, ip_bytes, dst_port, timeout):
 
 def _tg_probe(local_port, timeout=3.0):
     t0 = time.perf_counter()
-    for ip in TG_DC:
+    for ip in TG_DC_BYTES:
         if _socks5_connect(local_port, ip, 443, timeout):
             return True, int((time.perf_counter() - t0) * 1000)
     return False, None
@@ -85,8 +87,7 @@ def _tg_probe(local_port, timeout=3.0):
 
 def _direct_dc_ok(timeout=TG_DIRECT_TIMEOUT):
     for ip in TG_DC:
-        host = ".".join(str(b) for b in ip)
-        if _tcp_open(host, 443, timeout):
+        if _tcp_open(ip, 443, timeout):
             return True
     return False
 
@@ -122,6 +123,7 @@ def fetch_url(url, insecure=False):
             last_exc = e
             if verify and insecure:
                 verify = False
+                log("[!] %s: ошибка SSL, повтор без проверки сертификата (--insecure-sources)" % (host or url))
                 try:
                     r = sess.get(url, headers=headers,
                                  timeout=(CONNECT_TIMEOUT, FETCH_TIMEOUT), verify=False)
@@ -183,9 +185,24 @@ def fetch_source(target, store, recheck, insecure=False):
         return None, "dead:%s" % type(e).__name__
     except Exception as e:
         n = type(e).__name__
-        if store and n in ("ConnectionError", "ConnectTimeout", "ReadTimeout", "Timeout", "SSLError",
-                           "ChunkedEncodingError"):
-            store.mark_source_dead(target, n, NET_SOURCE_TTL)
+        if n in ("ConnectionError", "ConnectTimeout", "ReadTimeout", "Timeout", "SSLError",
+                 "ChunkedEncodingError"):
+            # сетевой блик не должен хоронить источник на 6 часов — один повтор
+            time.sleep(1.0)
+            try:
+                return fetch_url(target, insecure), "ok"
+            except requests.exceptions.HTTPError as e2:
+                code = e2.response.status_code if e2.response is not None else 0
+                if code in (404, 410, 451) and store:
+                    store.mark_source_dead(target, "HTTP %d" % code, SOURCE_TTL)
+                    return None, "dead:HTTP %d" % code
+                return None, "error:HTTP %d" % code
+            except Exception as e2:
+                n2 = type(e2).__name__
+                if store and n2 in ("ConnectionError", "ConnectTimeout", "ReadTimeout",
+                                    "Timeout", "SSLError", "ChunkedEncodingError"):
+                    store.mark_source_dead(target, n2, NET_SOURCE_TTL)
+                return None, "error:%s" % n2
         return None, "error:%s" % n
 
 
@@ -432,7 +449,7 @@ def bootstrap_tg_proxy(xray, sources_path, sub_file, timeout=3.0, store=None):
     return None
 
 
-def load_sources(path, cache=None, recheck=False, workers=6, tg_path="tg_sources.txt",
+def load_sources(path, cache=None, recheck=False, workers=SRC_WORKERS, tg_path="tg_sources.txt",
                  tg_limit=20000, tg_days=7, insecure=False, xray=None, sub_file="kuertov_sub.txt",
                  tg_proxy=None):
     if not os.path.isfile(path):
@@ -530,7 +547,8 @@ def load_sources(path, cache=None, recheck=False, workers=6, tg_path="tg_sources
         log("[i] из Telegram добавлено URL-подписок: %d" % added)
     fetched = {}
     if targets:
-        nw = max(1, workers, SRC_WORKERS)
+        # раньше флаг --src-workers игнорировался (max с константой) — теперь работает
+        nw = max(1, int(workers or 0))
         with ThreadPoolExecutor(max_workers=nw) as ex:
             futs = {ex.submit(fetch_source, t, cache, recheck, insecure): t for t in targets}
             done = 0
