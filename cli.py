@@ -1,4 +1,4 @@
-import argparse, os, sys
+import argparse, os, sys, traceback
 from kuertov.config import (SOURCES, TG_SOURCES, CACHE, OUT, MOSHUB_TOKEN_FILE,
                             MOSHUB_CONFIG, log)
 from kuertov import pipeline, report, moshub
@@ -20,8 +20,8 @@ def build():
     p.add_argument("--lte-name", default="LTE")
     p.add_argument("--out", default=OUT)
     p.add_argument("--xray", default=None)
-    p.add_argument("--workers", type=int, default=32)
-    p.add_argument("--src-workers", type=int, default=16)
+    p.add_argument("--workers", type=int, default=64)
+    p.add_argument("--src-workers", type=int, default=96)
     p.add_argument("--timeout", type=float, default=8.0)
     p.add_argument("--tcp-timeout", type=float, default=6.0)
     p.add_argument("--confirm", type=int, default=3)
@@ -74,6 +74,9 @@ def _run(p, extra, title):
         log(str(e))
     except Exception as e:
         log("[!] сбой: %s: %s" % (type(e).__name__, e))
+        tb = traceback.format_exc()
+        # полный стек — иначе падение в проде не отладить
+        log(tb[-2000:] if len(tb) > 2000 else tb)
 
 
 def menu(p):
