@@ -1,35 +1,113 @@
-blacklist: 34 серверов
-    66 ms  🇺🇸 США                           -
-    74 ms  🇪🇪 Tallinn - Эстония             -
-    77 ms  🇷🇺 Россия                        -
-    79 ms  🇫🇷 Paris - Франция               -
-    90 ms  🇪🇪 Tallinn - Эстония 2           -
-    93 ms  🇩🇪 Frankfurt am Main - Германия  -
-    86 ms  🇷🇺 Moscow - Россия               ru_cc
-    68 ms  🇷🇸 Amsterdam - Сербия            -
-   110 ms  🇺🇸 США 2                         -
-    90 ms  🇩🇪 Amsterdam - Германия          -
-   136 ms  🇺🇸 США 3                         -
-    79 ms  🇩🇪 Frankfurt am Main - Германия 2 -
-    82 ms  🇸🇬 Сингапур                      -
-    78 ms  🇩🇪 Германия                      -
-   105 ms  🇵🇱 Amsterdam - Польша            -
-   136 ms  🇵🇱 Moscow - Польша               -
-    93 ms  🇷🇺 Moscow - Россия 2             ru_cc
-   106 ms  🇵🇱 Amsterdam - Польша 2          -
-    92 ms  🇫🇮 Helsinki - Финляндия          -
-    60 ms  🇫🇮 Helsinki - Финляндия 2        -
-   133 ms  🇩🇪 Германия 2                    -
-   130 ms  🇹🇷 Istanbul - Турция             -
-   311 ms  🇳🇱 Amsterdam - Нидерланды        -
-   121 ms  🇳🇱 Amsterdam - Нидерланды 2      -
-    99 ms  🇩🇪 Германия 3                    -
-   320 ms  🇯🇵 Tokyo - Япония                -
-    91 ms  🇸🇪 Frankfurt am Main - Швеция    -
-   187 ms  🇩🇪 Германия 4                    -
-    87 ms  🇸🇪 Frankfurt am Main - Швеция 2  -
-   289 ms  🇭🇰 Гонконг                       -
-   289 ms  🇭🇰 Гонконг 2                     -
-   209 ms  🇭🇰 Гонконг 3                     -
-    76 ms  🇷🇺 Moscow - Россия 3             -
-   107 ms  🇪🇪 Tallinn - Эстония 3           -
+blacklist: 112 серверов
+    59 ms  🇷🇺 Россия                        -
+    80 ms  🇺🇸 Warsaw - США                  -
+    96 ms  🇫🇮 Финляндия                     -
+    51 ms  🇵🇱 Warsaw - Польша               -
+    66 ms  🇧🇾 Minsk - Беларусь              -
+   123 ms  🇷🇺 Россия 2                      -
+    69 ms  🇵🇱 Польша                        -
+    76 ms  🇫🇮 Финляндия 2                   -
+   100 ms  🇷🇺 Moscow - Россия               ru_cc
+    87 ms  🇷🇺 Россия 3                      -
+    88 ms  🇷🇺 Moscow - Россия 2             ru_cc
+    89 ms  🇧🇾 Minsk - Беларусь 2            -
+   107 ms  🇩🇪 Германия                      -
+    73 ms  🇩🇪 Германия 2                    -
+   120 ms  🇩🇪 Германия 3                    -
+   105 ms  🇳🇱 Moscow - Нидерланды           -
+    71 ms  🇬🇧 Moscow - Великобритания       -
+    94 ms  🇳🇱 Moscow - Нидерланды 2         -
+    87 ms  🇳🇱 Moscow - Нидерланды 3         -
+    67 ms  🇨🇿 Prague - Чехия                -
+    78 ms  🇳🇱 Нидерланды                    -
+    83 ms  🇩🇪 Moscow - Германия             -
+   115 ms  🇪🇪 Tallinn - Эстония             -
+    90 ms  🇧🇪 Moscow - Бельгия              -
+    75 ms  🇨🇭 Bern - Швейцария              -
+   102 ms  🇫🇷 Франция                       -
+   143 ms  🇩🇰 Дания                         -
+    94 ms  🇬🇧 Великобритания                -
+   102 ms  🇩🇪 Германия 4                    -
+   109 ms  🇨🇿 Чехия                         -
+   108 ms  🇦🇹 Австрия                       -
+   147 ms  🇷🇺 Россия 4                      -
+    99 ms  🇳🇱 Moscow - Нидерланды 4         -
+    71 ms  🇷🇺 Россия 5                      ru_cc
+   116 ms  🇳🇱 Moscow - Нидерланды 5         -
+    89 ms  🇳🇱 Нидерланды 2                  -
+    76 ms  🇩🇪 Германия 5                    -
+    73 ms  🇨🇭 Bern - Швейцария 2            -
+    76 ms  🇳🇱 Moscow - Нидерланды 6         -
+    82 ms  🇨🇭 Rümlang - Швейцария           -
+   136 ms  🇩🇪 Limburg an der Lahn - Германия -
+   101 ms  🇨🇭 Швейцария                     -
+   100 ms  🇵🇱 Польша 2                      -
+    84 ms  🇩🇰 Дания 2                       -
+   110 ms  🇨🇾 Кипр                          -
+   152 ms  🇷🇺 Россия 6                      -
+   115 ms  🇷🇺 St Petersburg - Россия        -
+    61 ms  🇫🇮 Финляндия 3                   -
+   101 ms  🇳🇱 Нидерланды 3                  -
+   145 ms  🇺🇸 США                           -
+   106 ms  🇵🇱 Ożarów - Польша               -
+    77 ms  🇩🇪 Frankfurt am Main - Германия  -
+    96 ms  🇳🇱 Moscow - Нидерланды 7         -
+    83 ms  🇸🇪 Швеция                        -
+   142 ms  🇪🇪 Limburg an der Lahn - Эстония -
+   117 ms  🇪🇪 Limburg an der Lahn - Эстония 2 -
+    95 ms  🇷🇺 St Petersburg - Россия 2      ru_cc
+   119 ms  🇨🇭 Швейцария 2                   -
+   123 ms  🇵🇱 Польша 3                      -
+   129 ms  🇨🇭 Швейцария 3                   -
+   100 ms  🇪🇪 St Petersburg - Эстония       -
+    97 ms  🇵🇱 Польша 4                      -
+   157 ms  🇫🇮 Финляндия 4                   -
+   239 ms  🇨🇭 Frankfurt am Main - Швейцария -
+    98 ms  🇬🇧 Великобритания 2              -
+   156 ms  🇳🇱 Amsterdam - Нидерланды        -
+   169 ms  🇳🇱 Novosibirsk - Нидерланды      -
+   411 ms  🇩🇪 Limburg an der Lahn - Германия 2 -
+   153 ms  🇪🇸 Испания                       -
+    89 ms  🇵🇱 Польша 5                      -
+   202 ms  🇺🇸 Limburg an der Lahn - США     -
+    87 ms  🇵🇱 Польша 6                      -
+   152 ms  🇩🇪 Германия 6                    -
+   223 ms  🇩🇪 Германия 7                    -
+   259 ms  🇦🇪 ОАЭ                           -
+   260 ms  🇩🇪 Frankfurt am Main - Германия 2 -
+   229 ms  🇭🇰 Гонконг                       -
+    86 ms  🇺🇸 США 2                         -
+   229 ms  🇭🇰 Гонконг 2                     -
+   214 ms  🇵🇱 Польша 7                      -
+   259 ms  🇺🇸 Moscow - США                  -
+   275 ms  🇺🇸 Buffalo - США                 -
+   205 ms  🇺🇸 Tallinn - США                 -
+   324 ms  🇺🇸 Buffalo - США 2               -
+   732 ms  🇫🇮 Финляндия 5                   -
+   313 ms  🇸🇬 Singapore - Сингапур          -
+   307 ms  🇸🇬 Singapore - Сингапур 2        -
+   323 ms  🇩🇪 Frankfurt am Main - Германия 3 -
+   250 ms  🇺🇸 Tallinn - США 2               -
+   335 ms  🇦🇺 Австралия                     -
+   115 ms  🇷🇺 Moscow - Россия 3             -
+   326 ms  🇩🇪 Frankfurt am Main - Германия 4 -
+   445 ms  🇭🇰 Гонконг 3                     -
+   440 ms  🇳🇱 Нидерланды 4                  -
+   478 ms  🇭🇰 Гонконг 4                     -
+   101 ms  🇺🇸 США 3                         -
+   501 ms  🇷🇺 Moscow - Россия 4             -
+   112 ms  🇳🇱 Moscow - Нидерланды 8         -
+   122 ms  🇩🇪 Moscow - Германия 2           -
+   154 ms  🇳🇱 Amsterdam - Нидерланды 2      -
+   119 ms  🇩🇪 Frankfurt am Main - Германия 5 -
+    80 ms  🇩🇪 Frankfurt am Main - Германия 6 -
+   138 ms  🇸🇪 Stockholm - Швеция            -
+    78 ms  🇳🇱 Amsterdam - Нидерланды 3      -
+    76 ms  🇳🇱 Amsterdam - Нидерланды 4      -
+   255 ms  🇭🇰 Гонконг 5                     -
+   309 ms  🇭🇰 Гонконг 6                     -
+   108 ms  🇫🇮 Финляндия 6                   -
+   299 ms  🇸🇬 Singapore - Сингапур 3        -
+   195 ms  🇵🇱 Warsaw - Польша 2             -
+   155 ms  🇺🇸 США 4                         -
+   134 ms  🇸🇪 Stockholm - Швеция 2          -

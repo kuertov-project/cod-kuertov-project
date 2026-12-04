@@ -1,2 +1,4 @@
-whitelist: 1 серверов
-    87 ms  BS 1 · port · 95.129.236.149     port
+whitelist: 3 серверов
+    97 ms  BS 1 · port · 95.129.236.149     port
+    84 ms  BS 2 · port · hillshade.orviko.xyz port
+    86 ms  BS 3 · port · 178.176.128.203    port
