@@ -13,4 +13,8 @@ __pycache__/
 xray-bin/
 log.txt
 parser_metrics.jsonl
-desktop.inidead_cache.db
+desktop.ini
+whitelist_cache.json
+tg_proxy_cache.txt
+lte_debug.txt
+.pytest_cache/
