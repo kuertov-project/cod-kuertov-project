@@ -354,7 +354,6 @@ def bootstrap_tg_proxy(xray, sources_path, sub_file, timeout=3.0, store=None):
     if _direct_dc_ok():
         log("[+] Telegram DC доступен напрямую — бутстрап не нужен")
         return {"direct": True}
-    personal = set(_read_links(TG_PROXY_FILE, 50)) | set(_read_links(TG_PROXY_CACHE, 5))
 
     reachable = _tcp_prefilter(cand)
     if not reachable:
@@ -389,12 +388,6 @@ def bootstrap_tg_proxy(xray, sources_path, sub_file, timeout=3.0, store=None):
                 return
             log("[+] Telegram DC доступен: %d ms (проверено %d)" % (ms, n))
             if chosen or time.time() > deadline:
-                return
-            if link in personal:
-                with lock:
-                    if not chosen:
-                        chosen.update(proc=proc, port=port, dir=d, lf=lf, link=link)
-                        log("[+] Telegram-туннель из кеша: DC %d ms (без теста скорости)" % ms)
                 return
             ok2, kbps, reason = checker.throughput(X.proxies(port), TG_THROUGHPUT_SEC, TG_MIN_KBPS)
             if not ok2:
