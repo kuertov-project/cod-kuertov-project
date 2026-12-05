@@ -1,4 +1,2 @@
-whitelist: 3 серверов
-    97 ms  BS 1 · port · 95.129.236.149     port
-    84 ms  BS 2 · port · hillshade.orviko.xyz port
-    86 ms  BS 3 · port · 178.176.128.203    port
+whitelist: 1 серверов
+   171 ms  BS 1 · ip · yellow-7hmq5ehr3ievlnabv8l2.concept7.ru ip
