@@ -1,9 +1,1 @@
-[
- {
-  "name": "BS 1 · ip · yellow-7hmq5ehr3ievlnabv8l2.concept7.ru",
-  "link": "vless://de03e988-c380-4aaf-a38d-e9a283876af3@yellow-7hmq5ehr3ievlnabv8l2.concept7.ru:10443?alpn=http%2F1.1&encryption=none&fp=firefox&host=hysteria-gjrao4f1.concept7.ru&path=%2Flive%2Fstream&pcs=bf7bebeecc1878789d73090588553cc51b17fb3b64bcefb1a39f26426ac43281&security=tls&sni=hysteria-gjrao4f1.concept7.ru&type=ws",
-  "ms": 171,
-  "bs": true,
-  "kind": "ip"
- }
-]
+[]

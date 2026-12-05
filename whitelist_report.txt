@@ -1,2 +1,1 @@
-whitelist: 1 серверов
-   171 ms  BS 1 · ip · yellow-7hmq5ehr3ievlnabv8l2.concept7.ru ip
+whitelist: 0 серверов
