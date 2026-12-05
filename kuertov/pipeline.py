@@ -199,7 +199,7 @@ def _display_name(row, store):
     return " -> ".join(seen) if len(seen) > 1 else None
 
 
-def write_sub(base, rows, names, is_bs, info):
+def write_sub(base, rows, names, is_bs, info, header=None):
     lines = []
     for (ms, l, ob, key), nm in zip(rows, names):
         clean = l.split("#", 1)[0]
@@ -215,6 +215,8 @@ def write_sub(base, rows, names, is_bs, info):
     with open(base + ".json", "w", encoding="utf-8", newline="\n") as f:
         json.dump(js, f, ensure_ascii=False, indent=1)
     with open(base + "_report.txt", "w", encoding="utf-8", newline="\n") as f:
+        if header:
+            f.write(header + "\n")
         f.write("%s: %d серверов\n" % (base, len(rows)))
         for (ms, l, ob, key), nm in zip(rows, names):
             f.write("%6s ms  %-32s %s\n" % (ms, nm, info.get(l, {}).get("bs_kind") or "-"))
@@ -591,10 +593,19 @@ def run(a):
         c_names = names[len(bs_rows):] if len(names) >= len(items) else \
             ["Server %d" % (i + 1) for i in range(len(chs_rows))]
 
+        if wl:
+            # строка-диагностика в отчётах: по GitHub сразу видно, почему whitelist 0 —
+            # либо БС не скачался (0 IP), либо серверы не совпали с большим БС
+            wl_header = "БС: %d IP, %d IP:порт, %d /24, RU-ASN %d (режим %s)" % (
+                len(wl.ips), len(wl.pairs), len(wl.nets24), len(wl.ru_asn), a.wl_match)
+        elif a.no_whitelist:
+            wl_header = "БС: отключены (--no-whitelist)"
+        else:
+            wl_header = "БС: НЕ ЗАГРУЖЕНЫ — сбой загрузки, ищи строки [!] БС в log.txt"
         written = []
-        written += write_sub("whitelist", bs_rows, b_names, True, info)
+        written += write_sub("whitelist", bs_rows, b_names, True, info, wl_header)
         log("[+] whitelist.txt: %d серверов, только точный IP из БС" % len(bs_rows))
-        written += write_sub("blacklist", chs_rows, c_names, False, info)
+        written += write_sub("blacklist", chs_rows, c_names, False, info, wl_header)
         log("[+] blacklist.txt: %d серверов, только рабочие ЧС" % len(chs_rows))
 
         dur = int(time.time() - t0)
