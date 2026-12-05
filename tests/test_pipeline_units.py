@@ -113,6 +113,20 @@ class TestWriteSub:
         # b64 от пустого тела — пустая строка, но файл создаётся
         assert open("sub_empty_b64.txt", encoding="utf-8").read().strip() == ""
 
+    def test_header_in_report(self, tmp_path):
+        # диагностика БС попадает первой строкой в отчёт
+        os.chdir(tmp_path)
+        pipeline.write_sub("sub_hdr", [], [], True, {},
+                           header="БС: 5 IP, 4 IP:порт, 3 /24, RU-ASN 2 (режим subnet)")
+        rep = open("sub_hdr_report.txt", encoding="utf-8").read().splitlines()
+        assert rep[0] == "БС: 5 IP, 4 IP:порт, 3 /24, RU-ASN 2 (режим subnet)"
+        assert rep[1] == "sub_hdr: 0 серверов"
+
+    def test_no_header_keeps_old_format(self, tmp_path):
+        os.chdir(tmp_path)
+        pipeline.write_sub("sub_nohdr", [], [], True, {})
+        assert open("sub_nohdr_report.txt", encoding="utf-8").read() == "sub_nohdr: 0 серверов\n"
+
 
 class TestDefaults:
     def test_units_are_hours_and_days(self):
