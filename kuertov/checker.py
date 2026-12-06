@@ -397,14 +397,26 @@ def check_one(xray, link, ob, key, store, timeout, tcp_timeout, dry, confirm, tg
                 res["reason"] = syn
                 res["stage"] = "config"
                 stage_inc("cfg_fail")
-            else:
-                res["reason"] = ("XrayStartError: " + X.tail(os.path.join(d, "xray.log")))[-200:]
-                res["stage"] = "network"
-                stage_inc("start_fail")
-            if store:
-                store.mark_dead(key, res["reason"], fatal=True)
-                store.stats_update(key, False, None, ep)
-            return res
+                if store:
+                    store.mark_dead(key, res["reason"], fatal=True)
+                    store.stats_update(key, False, None, ep)
+                return res
+            # конфиг валиден, а xray не поднялся — это ЛОКАЛЬНЫЙ сбой старта на ПК
+            # (нехватка памяти, Defender, занятый порт), а не мёртвый сервер.
+            # Раньше такая ссылка метилась мёртвой навсегда (fatal=True) — один
+            # перегруженный прогон травил кеш сотнями живых ссылок. Теперь:
+            # одна повторная попытка старта и БЕЗ записи в кеш.
+            res["reason"] = ("XrayStartError: " + X.tail(os.path.join(d, "xray.log")))[-200:]
+            res["stage"] = "network"
+            stage_inc("start_fail")
+            _close(lf)
+            shutil.rmtree(d, ignore_errors=True)
+            try:
+                proc, lport, d, lf = X.start(xray, ob, wait=9.0)
+            except Exception:
+                proc = None
+            if proc is None:
+                return res
         px = X.proxies(lport)
         ok, warm, cold, reason = l7(px, timeout, rounds=confirm)
         tw = td = False
