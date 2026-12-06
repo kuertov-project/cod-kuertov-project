@@ -35,11 +35,18 @@ class DeadCache:
         self.marked = 0
 
     def _purge(self):
+        self.purged_start_errors = 0
         now = time.time()
         if self.ttl > 0:
             self.conn.execute("DELETE FROM dead WHERE ts<?", (now - self.ttl,))
         self.conn.execute("DELETE FROM sources WHERE ts + COALESCE(ttl,?) < ?", (SOURCE_TTL, now))
         self.conn.execute("DELETE FROM geo WHERE ts<?", (now - GEO_TTL,))
+        # ремонт кеша: записи с причиной "XrayStartError: ..." ставил старый код,
+        # когда xray не поднялся из-за перегрузки ПК (прогон 06.12.2026 отравил
+        # ~1900 живых ссылок). Это сбой среды, а не смерть сервера — вычищаем,
+        # чтобы они не блокировали проверку до истечения TTL.
+        cur = self.conn.execute("DELETE FROM dead WHERE reason LIKE 'XrayStartError:%'")
+        self.purged_start_errors = max(0, cur.rowcount or 0)
         self.conn.commit()
 
     @staticmethod
