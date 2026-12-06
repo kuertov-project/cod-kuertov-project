@@ -240,6 +240,10 @@ def run(a):
     store = None if a.no_cache else storage.DeadCache(a.cache, a.dead_ttl, a.dead_after)
     if store:
         log("[i] кеш: %d мёртвых, %d источников" % (len(store.dead), len(store.dead_sources)))
+        if getattr(store, "purged_start_errors", 0):
+            log("[i] ремонт кеша: вычищено %d записей XrayStartError (локальный сбой "
+                "старта Xray, не смерть сервера) — ссылки снова в проверке"
+                % store.purged_start_errors)
     wl = None
     if not a.no_whitelist:
         try:
