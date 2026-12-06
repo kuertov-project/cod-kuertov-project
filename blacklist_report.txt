@@ -1,2 +1,31 @@
-БС: 92765 IP, 159161 IP:порт, 2504 /24, RU-ASN 253 (режим subnet)
-blacklist: 0 серверов
+БС: 92765 IP, 159161 IP:порт, 2504 /24, RU-ASN 253 (режим subnet); [!] Xray не стартовал в 5401 из 9784 проверок — локальный сбой ПК, ссылки не помечены мёртвыми
+blacklist: 29 серверов
+   120 ms  🇮🇪 Warsaw - Ирландия             -
+   144 ms  🇵🇱 Warsaw - Польша               -
+   140 ms  🇩🇪 Германия                      -
+   172 ms  🇫🇷 Paris - Франция               -
+   179 ms  🇳🇱 Groningen - Нидерланды        -
+   153 ms  🇹🇷 Турция                        -
+   194 ms  🇸🇪 Швеция                        -
+   182 ms  🇺🇸 Kansas City - США             -
+    91 ms  🇸🇨 Сейшелы                       -
+   316 ms  🇹🇷 Istanbul - Турция             -
+   134 ms  🇩🇪 Frankfurt am Main - Германия  -
+   255 ms  🇹🇷 Istanbul - Турция 2           -
+    85 ms  🇫🇮 Финляндия                     -
+   188 ms  🇩🇪 Германия 2                    -
+   137 ms  🇸🇨 Сейшелы 2                     -
+    86 ms  🇷🇺 Россия                        -
+   107 ms  🇷🇺 Россия 2                      -
+    70 ms  🇩🇪 Frankfurt am Main - Германия 2 -
+   228 ms  🇩🇪 Frankfurt am Main - Германия 3 -
+   115 ms  🇵🇱 Amsterdam - Польша            -
+   186 ms  🇵🇱 Amsterdam - Польша 2          -
+   215 ms  🇵🇱 Warsaw - Польша 2             -
+   310 ms  🇷🇺 Moscow - Россия               -
+   224 ms  🇸🇬 Сингапур                      -
+   564 ms  🇫🇮 Frankfurt am Main - Финляндия -
+   369 ms  🇭🇰 Гонконг                       -
+   703 ms  🇮🇹 Pomezia - Италия              -
+   550 ms  🇮🇹 Pomezia - Италия 2            -
+   659 ms  🇮🇹 Pomezia - Италия 3            -
