@@ -223,6 +223,12 @@ def write_sub(base, rows, names, is_bs, info, header=None):
     return [base + ".txt", base + "_b64.txt", base + ".json", base + "_report.txt"]
 
 
+def _recheck_env_fail(r):
+    """Перепроверка не доказала смерть сервера: локальный сбой старта Xray
+    (нехватка ресурсов ПК и т.п.), а не недоступность сервера."""
+    return (not r.get("ok")) and (r.get("reason") or "").startswith("XrayStartError")
+
+
 def run(a):
     a = _with_defaults(a)
     reset_stages()
@@ -383,6 +389,13 @@ def run(a):
             for (s, reason), n in rc.most_common(6):
                 log("    - %s: %s: %d" % (s, reason or "-", n))
 
+        sf_n = stages().get("start_fail", 0)
+        if sf_n and tasks and sf_n * 10 >= len(tasks):
+            log("[!] Xray не стартовал в %d из %d проверок (%d%%) — похоже на нехватку "
+                "ресурсов ПК (память/Defender/порты); ссылки не помечены мёртвыми "
+                "и будут перепроверены в следующем прогоне"
+                % (sf_n, len(tasks), sf_n * 100 // len(tasks)))
+
         alive = sorted([(r.get("ms") or 0, r["link"]) for r in results
                         if r.get("ok") and r.get("link")])
 
@@ -393,7 +406,9 @@ def run(a):
                 log("[i] пауза %dс перед перепроверкой..." % a.recheck_delay)
                 time.sleep(a.recheck_delay)
             log("[i] финальная перепроверка %d (потоков %d)..." % (len(alive), RECHECK_WORKERS))
+            ms0 = {l: ms for ms, l in alive}
             surv = {}
+            kept_sf = 0
             with ThreadPoolExecutor(max_workers=RECHECK_WORKERS) as pool:
                 futs = {pool.submit(checker.check_one, xray, l, by_link[l][0], by_link[l][1],
                                     store, a.timeout, a.tcp_timeout, False, a.confirm,
@@ -408,12 +423,21 @@ def run(a):
                     recheck.append(r)
                     if r.get("ok"):
                         surv[l] = r.get("ms") or 0
-            log("[i] перепроверка: отсеяно %d, осталось %d" % (len(alive) - len(surv), len(surv)))
+                    elif _recheck_env_fail(r):
+                        # сбой старта Xray при перепроверке не доказывает смерть:
+                        # сервер был жив минуту назад — оставляем с результатом прогона
+                        kept_sf += 1
+                        surv[l] = ms0.get(l) or 0
+            log("[i] перепроверка: отсеяно %d, осталось %d%s" % (
+                len(alive) - len(surv), len(surv),
+                (", сбоев старта %d (оставлены)" % kept_sf) if kept_sf else ""))
             alive = sorted((ms, l) for l, ms in surv.items())
 
         info = {r["link"]: r for r in results if r.get("link")}
         for r in recheck:
-            if r.get("link"):
+            # результат перепроверки публикуем только при успехе; при локальном
+            # сбое старта сервер оставлен живым с результатом основного прогона
+            if r.get("link") and r.get("ok"):
                 info[r["link"]] = r
 
         slow = 0
@@ -602,6 +626,10 @@ def run(a):
             wl_header = "БС: отключены (--no-whitelist)"
         else:
             wl_header = "БС: НЕ ЗАГРУЖЕНЫ — сбой загрузки, ищи строки [!] БС в log.txt"
+        sf_n = stages().get("start_fail", 0)
+        if sf_n and tasks and sf_n * 10 >= len(tasks):
+            wl_header += ("; [!] Xray не стартовал в %d из %d проверок — локальный сбой ПК, "
+                          "ссылки не помечены мёртвыми" % (sf_n, len(tasks)))
         written = []
         written += write_sub("whitelist", bs_rows, b_names, True, info, wl_header)
         log("[+] whitelist.txt: %d серверов, только точный IP из БС" % len(bs_rows))
